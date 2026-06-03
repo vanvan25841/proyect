@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Para Dayanne ✈</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Caveat:wght@500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<style>
+  :root{
+    --peach:#ffd9b3; --coral:#ff9a76; --lavender:#c9a7eb; --gold:#ffce85; --cream:#fff4e6;
+    --ink:#4a2a4d; --handink:#7a3f63; --horse:#2a1424;
+    --mx:0; --my:0;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%; overflow:hidden;}
+  body{
+    font-family:'Outfit',system-ui,sans-serif; color:var(--ink);
+    position:fixed; inset:0; width:100%; height:100dvh;
+    background:linear-gradient(to bottom,#3f3270 0%,#6a4f93 20%,#a96d97 42%,#e08a70 64%,#ffc279 84%,#fff0d6 100%);
+    user-select:none; -webkit-user-select:none; touch-action:none;
+  }
+  #root,.stage{position:relative; width:100%; height:100dvh; overflow:hidden;}
+  #bg-canvas{position:fixed; inset:0; width:100%; height:100%; z-index:1; pointer-events:none;}
+
+  .topbar{position:fixed; top:0; left:0; right:0; z-index:40; display:flex; align-items:center; justify-content:space-between;
+    padding:calc(env(safe-area-inset-top) + 14px) 18px 0; pointer-events:none;}
+  .dots{display:flex; gap:9px; pointer-events:auto;}
+  .dot{width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.38); transition:.45s ease;}
+  .dot.active{background:#fff; transform:scale(1.35); box-shadow:0 0 12px rgba(255,255,255,.9);}
+  .musicbtn{pointer-events:auto; width:42px; height:42px; border-radius:50%; border:none; cursor:pointer;
+    background:rgba(255,255,255,.22); backdrop-filter:blur(8px); color:#fff; font-size:18px; display:grid; place-items:center;
+    box-shadow:0 4px 16px rgba(70,40,80,.3); transition:transform .2s;}
+  .musicbtn:active{transform:scale(.9);}
+
+  .scene{position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:clamp(16px,5vw,40px); animation:fadeIn 1s ease both;}
+  @keyframes fadeIn{from{opacity:0; transform:scale(1.025);} to{opacity:1; transform:none;}}
+
+  .title{font-family:'Fraunces',serif; font-weight:600; text-align:center; line-height:1.15;}
+  .hand{font-family:'Caveat',cursive; color:var(--handink);}
+
+  .btn{font-family:'Outfit'; font-weight:600; border:none; cursor:pointer; color:#5a2f4f;
+    padding:14px 32px; border-radius:40px; font-size:clamp(15px,4.2vw,18px); margin-top:6px;
+    background:linear-gradient(135deg,#fff5e6,#ffd6a4);
+    box-shadow:0 10px 28px rgba(120,55,90,.4), inset 0 1px 0 rgba(255,255,255,.8);
+    animation:breathe 2.6s ease-in-out infinite; transition:transform .15s ease;}
+  .btn:active{transform:scale(.94);}
+  @keyframes breathe{0%,100%{transform:scale(1);} 50%{transform:scale(1.055);}}
+
+  /* intro de cada minijuego */
+  .intro-overlay{position:absolute; inset:0; z-index:14; display:flex; align-items:center; justify-content:center;
+    padding:24px; background:rgba(40,25,55,.4); backdrop-filter:blur(3px); animation:fadeIn .4s ease both;}
+  .intro-card{width:min(90vw,400px); background:linear-gradient(135deg,rgba(255,248,240,.98),rgba(255,231,207,.98));
+    border-radius:22px; padding:26px 24px; text-align:center; box-shadow:0 24px 60px rgba(70,35,65,.5);}
+  .intro-card .ic{font-size:42px; line-height:1; margin-bottom:6px;}
+  .intro-card h2{font-family:'Fraunces',serif; color:#5a2f4f; font-size:clamp(20px,5.6vw,26px); margin-bottom:14px;}
+  .intro-list{list-style:none; display:flex; flex-direction:column; gap:10px; margin-bottom:18px; text-align:left;}
+  .intro-list li{display:flex; gap:11px; align-items:flex-start; font-size:clamp(14px,3.9vw,16px); color:#6a4459; line-height:1.35;}
+  .intro-list li .b{flex:0 0 auto; font-size:19px; line-height:1.2;}
+
+  /* boarding ticket */
+  .ticket{position:relative; width:min(92vw,420px); border-radius:22px; overflow:hidden;
+    background:linear-gradient(135deg,#fff9f1,#ffe7cf); box-shadow:0 26px 64px rgba(70,35,65,.5); z-index:5;}
+  .ticket::after{content:''; position:absolute; top:0; left:0; width:45%; height:100%; pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);
+    transform:translateX(-130%) skewX(-18deg); animation:shimmer 3.6s ease-in-out infinite;}
+  @keyframes shimmer{0%{transform:translateX(-130%) skewX(-18deg);} 60%,100%{transform:translateX(260%) skewX(-18deg);}}
+  .tk-top{padding:22px 24px 14px; border-bottom:2px dashed #e8b98f; position:relative;}
+  .tk-top::before,.tk-top::after{content:''; position:absolute; bottom:-11px; width:22px; height:22px; border-radius:50%;
+    background:linear-gradient(135deg,#3f3270,#6a4f93);}
+  .tk-top::before{left:-11px;} .tk-top::after{right:-11px;}
+  .tk-label{font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#b07a5a; font-weight:600;}
+  .tk-name{font-family:'Fraunces',serif; font-size:clamp(30px,8vw,42px); font-weight:600; color:#5a2f4f; margin-top:2px;}
+  .tk-row{display:flex; justify-content:space-between; gap:12px; margin-top:16px;}
+  .tk-cell .k{font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:#b07a5a; font-weight:600;}
+  .tk-cell .v{font-family:'Fraunces',serif; font-size:clamp(16px,4.6vw,20px); color:#5a2f4f; font-weight:600;}
+  .tk-bot{padding:16px 24px 22px; display:flex; flex-direction:column; align-items:center; gap:12px;}
+  .barcode{display:flex; gap:2px; height:46px; align-items:stretch; width:100%; justify-content:center;}
+  .barcode i{display:block; background:#3a2238; border-radius:1px;}
+
+  .glass-msg{font-family:'Fraunces',serif; font-style:italic; color:#fff; font-weight:500;
+    font-size:clamp(20px,5.6vw,30px); line-height:1.3; text-shadow:0 3px 16px rgba(60,30,55,.55);}
+
+  /* ranch */
+  .sun{position:absolute; top:34%; left:50%; transform:translate(-50%,-50%); z-index:2; pointer-events:none;}
+  .sun .core{width:clamp(150px,42vw,260px); height:clamp(150px,42vw,260px); border-radius:50%;
+    background:radial-gradient(circle at 50% 50%, #fff3cf 0%, #ffd98a 35%, #ffb56b 60%, rgba(255,150,90,0) 72%);}
+  .rays{position:absolute; inset:-40%; animation:spin 60s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .ranch-svg{position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:none;}
+  .animal{position:absolute; z-index:4; cursor:pointer; transform-origin:center bottom;}
+  .animal:active{filter:brightness(1.15);}
+  .animal.pop{animation:popb .45s ease;}
+  @keyframes popb{0%{transform:scale(1);} 32%{transform:translateY(-10px) scale(1.08);} 100%{transform:scale(1);}}
+  .glow-item{position:absolute; z-index:6; border:none; background:transparent; cursor:pointer; padding:0;
+    animation:glowPulse 2.4s ease-in-out infinite; filter:drop-shadow(0 0 10px rgba(255,240,200,.9));}
+  @keyframes glowPulse{0%,100%{opacity:.7; transform:scale(.85);} 50%{opacity:1; transform:scale(1.18);}}
+  .glow-item.found{animation:none; opacity:.32; filter:none;}
+  .hint{position:absolute; bottom:calc(env(safe-area-inset-bottom) + 96px); left:0; right:0; text-align:center; z-index:9;
+    font-family:'Caveat',cursive; color:#fff; font-size:clamp(20px,5.4vw,27px); text-shadow:0 2px 10px rgba(70,35,65,.55);}
+  .msg-pop{position:absolute; top:16%; left:50%; transform:translateX(-50%); z-index:12; max-width:84vw; text-align:center;
+    font-family:'Caveat',cursive; color:#fff; font-size:clamp(26px,7vw,38px); line-height:1.15;
+    text-shadow:0 3px 14px rgba(60,30,55,.6); animation:floatMsg 3.6s ease both; pointer-events:none;}
+  @keyframes floatMsg{0%{opacity:0; transform:translateX(-50%) translateY(14px) rotate(-1.5deg);}
+    14%{opacity:1;} 82%{opacity:1; transform:translateX(-50%) translateY(0) rotate(-1.5deg);}
+    100%{opacity:0; transform:translateX(-50%) translateY(-16px) rotate(-1.5deg);}}
+  .pop-em{position:absolute; z-index:11; pointer-events:none; font-size:22px; animation:floatHeart 1.6s ease-out forwards;}
+  .pop-say{position:absolute; z-index:11; pointer-events:none; font-family:'Caveat',cursive; font-weight:700; color:#fff;
+    background:rgba(120,63,99,.75); padding:2px 12px; border-radius:14px; font-size:20px; animation:floatHeart 1.6s ease-out forwards;}
+  @keyframes floatHeart{0%{transform:translateY(0) scale(.5); opacity:0;} 18%{opacity:1;}
+    100%{transform:translateY(-150px) translateX(var(--hx,0)) scale(1.1); opacity:0;}}
+  .bottom-cta{position:absolute; bottom:calc(env(safe-area-inset-bottom) + 26px); left:0; right:0; display:flex; justify-content:center; z-index:9;}
+
+  /* hud minijuego */
+  .hud{position:absolute; top:calc(env(safe-area-inset-top) + 54px); left:0; right:0; z-index:8; pointer-events:none;
+    display:flex; flex-direction:column; align-items:center; gap:6px;}
+  .hud .chip{background:rgba(255,255,255,.2); backdrop-filter:blur(6px); padding:6px 16px; border-radius:20px;
+    color:#fff; font-weight:600; font-size:clamp(14px,4vw,17px);}
+
+  /* house designer */
+  .house-stage{width:min(94vw,440px); background:linear-gradient(to bottom,rgba(190,225,255,.25),rgba(255,244,230,.25));
+    border-radius:18px; padding:6px; margin-bottom:10px; box-shadow:0 16px 40px rgba(70,40,80,.25);}
+  .dz-panel{width:min(94vw,440px); overflow-y:auto; touch-action:pan-y; padding:2px 2px 6px; display:flex; flex-direction:column; gap:11px;}
+  .dz-cap{font-size:11px; letter-spacing:1px; text-transform:uppercase; color:#fff; opacity:.92; font-weight:600; margin-bottom:4px;}
+  .dz-row{display:flex; gap:8px; flex-wrap:wrap;}
+  .swatch{width:30px; height:30px; border-radius:50%; border:2px solid rgba(255,255,255,.85); cursor:pointer; padding:0; transition:transform .12s;}
+  .swatch:active{transform:scale(.9);}
+  .swatch.active{box-shadow:0 0 0 3px #fff;}
+  .chip{padding:7px 13px; border-radius:18px; border:none; background:rgba(255,255,255,.22); backdrop-filter:blur(6px);
+    color:#fff; font-family:'Outfit'; font-weight:600; font-size:13px; cursor:pointer; transition:.15s;}
+  .chip.active{background:#fff; color:#7a3f63;}
+  .smoke{animation:smoke 3s ease-in-out infinite;}
+  @keyframes smoke{0%{opacity:.7; transform:translateY(0)} 100%{opacity:0; transform:translateY(-16px)}}
+
+  /* postcard */
+  .postcard{position:relative; width:min(94vw,460px); background:linear-gradient(135deg,#fff8ef,#ffe9d4);
+    border-radius:18px; padding:clamp(22px,6vw,34px) clamp(20px,5vw,30px); z-index:6;
+    box-shadow:0 26px 64px rgba(70,35,65,.5); text-align:center; border:1px solid rgba(255,255,255,.6);}
+  .stamp{position:absolute; top:14px; right:14px; width:60px; height:48px; border:2px dashed #d99a72; border-radius:6px;
+    display:grid; place-items:center; color:#c97b50; transform:rotate(6deg); background:rgba(255,255,255,.4);}
+  .pc-name{font-family:'Caveat',cursive; font-weight:700; color:#a5436e; font-size:clamp(44px,13vw,68px); line-height:1; margin-bottom:10px;}
+  .pc-msg{font-family:'Fraunces',serif; color:#5a2f4f; font-size:clamp(15px,4.2vw,18px); line-height:1.55;}
+  .pc-sign{font-family:'Caveat',cursive; color:#7a3f63; font-size:clamp(24px,6.5vw,32px); margin-top:18px;}
+  #confetti-canvas{position:fixed; inset:0; width:100%; height:100%; z-index:5; pointer-events:none;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useRef, useEffect, useCallback } = React;
+
+/* ============================================================
+   ============   PERSONALIZA TODO AQUÍ   =====================
+   ============================================================ */
+const CONFIG = {
+  nombre: "Dayanne",
+  vuelo: "DY · 2026",
+  destino: "∞ Sueños",
+  origen: "AQUÍ",
+  asiento: "1A",
+  puerta: "∞",
+
+  pasajerosMeta: 12, // pasajeros a rescatar en el minijuego del vuelo
+  vidas: 3,          // vidas en el minijuego
+  mensajeVuelo: "Todos a salvo. Algún día este cielo va a ser tu oficina.",
+
+  mensajesRancho: {
+    estrella:  "Tu sonrisa se le queda a la gente.",
+    mariposa:  "Ve a donde quieras. No necesitas permiso de nadie.",
+    luna:      "Hay mucho mundo allá afuera. Sal a conocerlo.",
+    flor:      "Cuidas a la gente sin que nadie te lo pida.",
+  },
+
+  tituloCasa: "Arquitecta: diseña tu casa 📐",
+  subCasa: "Constrúyela a tu gusto, Dayanne",
+
+  mensajeFinal: "Azafata o arquitecta, lo que elijas se te va a dar. Ve por ello, Dayanne.",
+  firma: "Con cariño.",
+};
+/* ============================================================ */
+
+const JOURNEY = ["flight", "ranch", "house", "postcard"];
+
+/* ---------- música ---------- */
+function useMusic() {
+  const ref = useRef(null);
+  const start = useCallback(async () => {
+    if (ref.current) return;
+    try {
+      await Tone.start();
+      const reverb = new Tone.Reverb({ decay: 6, wet: 0.5 }).toDestination();
+      const vol = new Tone.Volume(-15).connect(reverb);
+      const synth = new Tone.PolySynth(Tone.Synth, { oscillator:{type:"triangle"}, envelope:{attack:0.004,decay:0.75,sustain:0,release:2.4} }).connect(vol);
+      const melody = ["C5","E5","G5","E5","A4","C5",null,"D5","G4","B4","D5","B4","C5","E5",null,"G5"];
+      const seq = new Tone.Sequence((time, note) => { if (note) synth.triggerAttackRelease(note, "8n", time, 0.45); }, melody, "4n");
+      Tone.Transport.bpm.value = 66; seq.start(0); Tone.Transport.start();
+      ref.current = { reverb, vol, synth, seq };
+    } catch (e) { console.warn(e); }
+  }, []);
+  const setMuted = useCallback((m) => { if (ref.current) ref.current.vol.mute = m; }, []);
+  return { start, setMuted };
+}
+
+/* ---------- intro reutilizable ---------- */
+function Intro({ icon, title, items, cta, onStart }) {
+  return (
+    <div className="intro-overlay">
+      <div className="intro-card">
+        <div className="ic">{icon}</div>
+        <h2>{title}</h2>
+        <ul className="intro-list">
+          {items.map((it, i) => <li key={i}><span className="b">{it[0]}</span><span>{it[1]}</span></li>)}
+        </ul>
+        <button className="btn" onClick={onStart}>{cta}</button>
+      </div>
+    </div>
+  );
+}
+
+/* ========================= APP ========================= */
+function App() {
+  const [scene, setScene] = useState("boarding");
+  const [musicOn, setMusicOn] = useState(true);
+  const bgRef = useRef(null);
+  const pointer = useRef({ x: 0, y: 0 });
+  const music = useMusic();
+
+  useEffect(() => { music.setMuted(!musicOn); }, [musicOn]);
+
+  useEffect(() => {
+    const onMove = (e) => {
+      const x = (e.clientX/innerWidth-0.5)*2, y = (e.clientY/innerHeight-0.5)*2;
+      pointer.current = { x, y };
+      document.documentElement.style.setProperty("--mx", x.toFixed(3));
+      document.documentElement.style.setProperty("--my", y.toFixed(3));
+    };
+    window.addEventListener("pointermove", onMove);
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
+
+  useEffect(() => {
+    const cv = bgRef.current, ctx = cv.getContext("2d");
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    let stars = [], motes = [], raf;
+    function size() {
+      cv.width = innerWidth*dpr; cv.height = innerHeight*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+      stars = Array.from({length:90}, () => ({ x:Math.random()*innerWidth, y:Math.random()*innerHeight*0.6, r:Math.random()*1.4+0.4, p:Math.random()*7, s:Math.random()*0.04+0.01 }));
+      motes = Array.from({length:36}, () => ({ x:Math.random()*innerWidth, y:Math.random()*innerHeight, r:Math.random()*2.6+1, sp:Math.random()*0.25+0.08, sw:Math.random()*7, a:Math.random()*0.4+0.25 }));
+    }
+    size(); addEventListener("resize", size);
+    let t = 0;
+    function loop() {
+      t += 0.016; ctx.clearRect(0,0,innerWidth,innerHeight);
+      const px = pointer.current.x, py = pointer.current.y;
+      for (const st of stars) { const a = 0.4+0.6*(0.5+0.5*Math.sin(t*st.s*30+st.p));
+        ctx.beginPath(); ctx.arc(st.x+px*16, st.y+py*8, st.r, 0, 7); ctx.fillStyle="rgba(255,250,240,"+a+")"; ctx.fill(); }
+      for (const m of motes) { m.y-=m.sp; m.sw+=0.01; m.x+=Math.sin(m.sw)*0.3;
+        if (m.y<-10){ m.y=innerHeight+10; m.x=Math.random()*innerWidth; }
+        const g = ctx.createRadialGradient(m.x+px*9, m.y, 0, m.x+px*9, m.y, m.r*3.2);
+        g.addColorStop(0,"rgba(255,225,180,"+m.a+")"); g.addColorStop(1,"rgba(255,225,180,0)");
+        ctx.fillStyle=g; ctx.beginPath(); ctx.arc(m.x+px*9, m.y, m.r*3.2, 0, 7); ctx.fill(); }
+      raf = requestAnimationFrame(loop);
+    }
+    loop();
+    return () => { cancelAnimationFrame(raf); removeEventListener("resize", size); };
+  }, []);
+
+  const go = (s) => setScene(s);
+  const journeyIdx = JOURNEY.indexOf(scene);
+
+  return (
+    <div className="stage">
+      <canvas id="bg-canvas" ref={bgRef}></canvas>
+      <div className="topbar">
+        <div className="dots">{JOURNEY.map((_, i) => <span key={i} className={"dot"+(i===journeyIdx?" active":"")}></span>)}</div>
+        <button className="musicbtn" onClick={() => setMusicOn(v => !v)} aria-label="música">{musicOn ? "♪" : "🔇"}</button>
+      </div>
+
+      {scene === "boarding" && <Boarding onBoard={async () => { await music.start(); go("flight"); }} />}
+      {scene === "flight"   && <Flight onNext={() => go("ranch")} />}
+      {scene === "ranch"    && <Ranch onNext={() => go("house")} />}
+      {scene === "house"    && <House onNext={() => go("postcard")} />}
+      {scene === "postcard" && <Postcard onRepeat={() => go("boarding")} />}
+    </div>
+  );
+}
+
+/* ====================== ESCENA 1: PASE DE ABORDAR ====================== */
+function Boarding({ onBoard }) {
+  const bars = Array.from({length:42}, () => Math.random()*4+1);
+  return (
+    <div className="scene">
+      <p className="hand" style={{fontSize:"clamp(24px,6.5vw,34px)", color:"#fff", textShadow:"0 2px 12px rgba(60,30,55,.5)", marginBottom:18}}>Tu vuelo te está esperando…</p>
+      <div className="ticket" style={{transform:"translate(calc(var(--mx)*6px), calc(var(--my)*6px))"}}>
+        <div className="tk-top">
+          <div className="tk-label">Pase de abordar</div>
+          <div className="tk-name">{CONFIG.nombre}</div>
+          <div className="tk-row">
+            <div className="tk-cell"><div className="k">Origen</div><div className="v">{CONFIG.origen}</div></div>
+            <div className="tk-cell" style={{textAlign:"center"}}><div style={{fontSize:22,color:"#d98a5e"}}>✈</div></div>
+            <div className="tk-cell" style={{textAlign:"right"}}><div className="k">Destino</div><div className="v">{CONFIG.destino}</div></div>
+          </div>
+          <div className="tk-row">
+            <div className="tk-cell"><div className="k">Vuelo</div><div className="v">{CONFIG.vuelo}</div></div>
+            <div className="tk-cell"><div className="k">Puerta</div><div className="v">{CONFIG.puerta}</div></div>
+            <div className="tk-cell" style={{textAlign:"right"}}><div className="k">Asiento</div><div className="v">{CONFIG.asiento}</div></div>
+          </div>
+        </div>
+        <div className="tk-bot">
+          <div className="barcode">{bars.map((w,i) => <i key={i} style={{width:w+"px"}}></i>)}</div>
+          <div className="tk-label" style={{fontSize:9}}>· · ·  embarque inmediato  · · ·</div>
+        </div>
+      </div>
+      <button className="btn" style={{marginTop:26, zIndex:5}} onClick={onBoard}>Abordar ✈</button>
+    </div>
+  );
+}
+
+/* ====================== ESCENA 2: AZAFATA AL RESCATE ====================== */
+function Flight({ onNext }) {
+  const canvasRef = useRef(null);
+  const [started, setStarted] = useState(false);
+  const [score, setScore] = useState(0);
+  const [lives, setLives] = useState(CONFIG.vidas);
+  const [won, setWon] = useState(false);
+  const [over, setOver] = useState(false);
+  const GOAL = CONFIG.pasajerosMeta;
+  const g = useRef({ px:0,py:0,tx:0,ty:0, storms:[], paxs:[], puffs:[], clouds:[], spawnO:0, spawnS:0, invuln:0, shake:0, t:0,
+    started:false, won:false, over:false, score:0, lives:CONFIG.vidas, inited:false });
+
+  useEffect(() => {
+    const cv = canvasRef.current, ctx = cv.getContext("2d");
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    let W, H, raf;
+    function size() {
+      W=innerWidth; H=innerHeight; cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+      const s = g.current;
+      if (!s.inited){ s.px=W*0.26; s.py=H*0.5; s.tx=s.px; s.ty=s.py; s.inited=true;
+        s.clouds = Array.from({length:4}, () => ({ x:Math.random()*W, y:80+Math.random()*(H-200), sc:0.7+Math.random()*0.8, v:0.2+Math.random()*0.3 })); }
+    }
+    size(); addEventListener("resize", size);
+    const move = (e) => { g.current.tx = e.clientX; g.current.ty = e.clientY; };
+    cv.addEventListener("pointermove", move);
+    cv.addEventListener("pointerdown", move);
+
+    function airplane(x,y,sc,ang){
+      ctx.save(); ctx.translate(x,y); ctx.rotate(ang); ctx.scale(sc,sc);
+      ctx.fillStyle="#e9b27a"; ctx.beginPath(); ctx.moveTo(0,3); ctx.lineTo(-22,22); ctx.lineTo(-2,7); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#ff9a76"; ctx.beginPath(); ctx.moveTo(-28,-2); ctx.lineTo(-40,-24); ctx.lineTo(-22,-4); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-28,-1); ctx.lineTo(-42,-6); ctx.lineTo(-26,2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#fff6ea"; ctx.beginPath(); ctx.ellipse(2,0,36,11,0,0,7); ctx.fill();
+      ctx.strokeStyle="rgba(120,70,90,.25)"; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.fillStyle="#ffd29b"; ctx.beginPath(); ctx.moveTo(8,4); ctx.lineTo(-12,24); ctx.lineTo(12,8); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle="#ff9a76"; ctx.lineWidth=3.4; ctx.beginPath(); ctx.moveTo(-30,2); ctx.lineTo(36,0); ctx.stroke();
+      ctx.fillStyle="#9fd0f0"; for(let i=-16;i<=24;i+=8){ ctx.fillRect(i,-4,4,3.4); }
+      ctx.fillStyle="rgba(120,70,90,.18)"; ctx.beginPath(); ctx.arc(36,0,4,0,7); ctx.fill();
+      ctx.restore();
+    }
+    function para(x,y,a){
+      ctx.save(); ctx.globalAlpha=a;
+      const gr=ctx.createRadialGradient(x,y-2,0,x,y-2,28); gr.addColorStop(0,"rgba(255,215,165,.55)"); gr.addColorStop(1,"rgba(255,215,165,0)");
+      ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(x,y-2,28,0,7); ctx.fill();
+      ctx.fillStyle="#ff9a76"; ctx.beginPath(); ctx.arc(x,y-6,13,Math.PI,0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle="#ffe0b0"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x,y-6,13,Math.PI,0); ctx.stroke();
+      ctx.strokeStyle="rgba(90,50,70,.55)"; ctx.lineWidth=1.4; ctx.beginPath();
+      ctx.moveTo(x-11,y-6); ctx.lineTo(x-1,y+8); ctx.moveTo(x+11,y-6); ctx.lineTo(x+1,y+8); ctx.moveTo(x,y-7); ctx.lineTo(x,y+8); ctx.stroke();
+      ctx.fillStyle="#5a2f4f"; ctx.beginPath(); ctx.arc(x,y+11,4.5,0,7); ctx.fill();
+      ctx.restore();
+    }
+    function storm(x,y){
+      ctx.save();
+      ctx.fillStyle="rgba(92,82,112,.92)";
+      ctx.beginPath(); ctx.ellipse(x-14,y+4,18,12,0,0,7); ctx.ellipse(x+8,y-2,22,15,0,0,7); ctx.ellipse(x+26,y+6,15,11,0,0,7); ctx.fill();
+      ctx.fillStyle="rgba(70,62,92,.95)"; ctx.beginPath(); ctx.ellipse(x+4,y+8,30,10,0,0,7); ctx.fill();
+      ctx.fillStyle="#ffe14d"; ctx.beginPath();
+      ctx.moveTo(x+2,y+12); ctx.lineTo(x-6,y+28); ctx.lineTo(x,y+28); ctx.lineTo(x-6,y+42); ctx.lineTo(x+10,y+22); ctx.lineTo(x+3,y+22); ctx.lineTo(x+9,y+12); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    function cloud(x,y,sc){
+      ctx.save(); ctx.translate(x,y); ctx.scale(sc,sc); ctx.fillStyle="rgba(255,248,240,.35)";
+      ctx.beginPath(); ctx.ellipse(-26,6,26,16,0,0,7); ctx.ellipse(6,-4,34,22,0,0,7); ctx.ellipse(34,8,22,15,0,0,7); ctx.fill();
+      ctx.restore();
+    }
+
+    function loop(){
+      const s = g.current; s.t++;
+      s.px += (s.tx-s.px)*0.16; s.py += (s.ty-s.py)*0.16;
+      s.px = Math.max(40,Math.min(W-40,s.px)); s.py = Math.max(80,Math.min(H-80,s.py));
+      const playing = s.started && !s.over && !s.won;
+      const level = Math.min(5, Math.floor(s.score/3));
+      if (playing) {
+        s.spawnO--; if (s.spawnO<=0){ s.spawnO = Math.max(28, 62-level*7) + Math.random()*26;
+          const mk = () => ({ x:W+44, y:90+Math.random()*(H-220), v:2.2+Math.random()*1.8+level*0.5, vy:(Math.random()-0.5)*(1.0+level*0.45) });
+          s.storms.push(mk()); if (level>=3 && Math.random()<0.42) s.storms.push(mk());
+        }
+        s.spawnS--; if (s.spawnS<=0){ s.spawnS = 50+Math.random()*40; s.paxs.push({ x:W+30, y:90+Math.random()*(H-200), v:1.6+Math.random()*1.0+level*0.2, ph:Math.random()*7 }); }
+      }
+      if (s.invuln>0) s.invuln--;
+      s.shake *= 0.86;
+      const sx=(Math.random()-0.5)*s.shake, sy=(Math.random()-0.5)*s.shake;
+
+      ctx.clearRect(0,0,W,H);
+      ctx.save(); ctx.translate(sx,sy);
+      for (const c of s.clouds){ c.x-=c.v; if(c.x<-90){c.x=W+90; c.y=80+Math.random()*(H-200);} cloud(c.x,c.y,c.sc); }
+
+      if (s.started) {
+        for (let i=s.paxs.length-1;i>=0;i--){ const o=s.paxs[i]; if(playing) o.x-=o.v; para(o.x,o.y,0.85+0.15*Math.sin(s.t*0.12+o.ph));
+          if (playing){ const dx=o.x-s.px, dy=o.y-s.py;
+            if (dx*dx+dy*dy<36*36){ s.paxs.splice(i,1); s.score++; setScore(s.score);
+              for(let k=0;k<7;k++) s.puffs.push({x:o.x,y:o.y,vx:(Math.random()-0.5)*3,vy:(Math.random()-0.5)*3,life:1,c:"255,225,170"});
+              if (s.score>=GOAL){ s.won=true; setWon(true); } continue; }
+            if (o.x<-40) s.paxs.splice(i,1); }
+        }
+        for (let i=s.storms.length-1;i>=0;i--){ const o=s.storms[i];
+          if (playing){ o.x-=o.v; o.y+=o.vy; if(o.y<88||o.y>H-130) o.vy*=-1; }
+          storm(o.x,o.y);
+          if (playing){ const dx=(o.x+6)-s.px, dy=(o.y+4)-s.py;
+            if (s.invuln<=0 && dx*dx+dy*dy<30*30){ s.invuln=82; s.shake=16; s.lives--; setLives(s.lives);
+              for(let k=0;k<9;k++) s.puffs.push({x:s.px,y:s.py,vx:(Math.random()-0.5)*4,vy:(Math.random()-0.5)*4,life:1,c:"180,170,210"});
+              if (s.lives<=0){ s.over=true; setOver(true); } }
+            if (o.x<-50) s.storms.splice(i,1); }
+        }
+      }
+      for (let i=s.puffs.length-1;i>=0;i--){ const p=s.puffs[i]; p.x+=p.vx; p.y+=p.vy; p.life-=0.04; if(p.life<=0){s.puffs.splice(i,1);continue;}
+        ctx.fillStyle="rgba("+p.c+","+p.life+")"; ctx.beginPath(); ctx.arc(p.x,p.y,3*p.life+1,0,7); ctx.fill(); }
+
+      if (!(s.invuln>0 && Math.floor(s.t/4)%2===0)) {
+        const ang = Math.atan2(s.ty-s.py, Math.abs(s.tx-s.px)+60)*0.4;
+        airplane(s.px,s.py,1.0,ang);
+      }
+      ctx.restore();
+      raf = requestAnimationFrame(loop);
+    }
+    loop();
+    return () => { cancelAnimationFrame(raf); removeEventListener("resize", size); cv.removeEventListener("pointermove", move); cv.removeEventListener("pointerdown", move); };
+  }, []);
+
+  const begin = () => { g.current.started = true; setStarted(true); };
+  const retry = () => { const s=g.current; s.paxs=[]; s.storms=[]; s.puffs=[]; s.score=0; s.lives=CONFIG.vidas; s.over=false; s.won=false; s.invuln=0; s.spawnO=40; s.spawnS=24;
+    setScore(0); setLives(CONFIG.vidas); setOver(false); setWon(false); };
+
+  const heartsStr = Array.from({length:CONFIG.vidas}, (_,i) => i < lives ? "❤️" : "🤍").join(" ");
+
+  return (
+    <div className="scene" style={{justifyContent:"flex-start"}}>
+      <canvas ref={canvasRef} style={{position:"absolute",inset:0,zIndex:6,touchAction:"none",cursor:"pointer"}}></canvas>
+
+      {started && !won && !over && (
+        <div className="hud">
+          <span className="chip" style={{fontSize:"clamp(15px,4.4vw,18px)"}}>{heartsStr}</span>
+          <span className="chip">🪂 Pasajeros a salvo: {score} / {GOAL}</span>
+        </div>
+      )}
+      {started && !won && !over && (
+        <div style={{position:"absolute",bottom:"calc(env(safe-area-inset-bottom) + 22px)",left:0,right:0,textAlign:"center",zIndex:8,pointerEvents:"none",padding:"0 16px"}}>
+          <span className="hand" style={{color:"#fff",fontSize:"clamp(16px,4.6vw,22px)",textShadow:"0 2px 10px rgba(70,35,65,.5)"}}>🪂 rescata · ⛈️ esquiva</span>
+        </div>
+      )}
+
+      {!started && (
+        <Intro icon="✈️" title="Azafata al rescate"
+          items={[
+            ["🛬","Mueve el avión con el dedo (o el mouse)."],
+            ["🪂","Recoge a los pasajeros que bajan en paracaídas."],
+            ["⛈️","Esquiva las tormentas: cada golpe te quita una vida."],
+            ["🎯","Rescata a "+GOAL+" con "+CONFIG.vidas+" vidas… se va poniendo intenso."],
+          ]}
+          cta="¡A volar! ✈" onStart={begin} />
+      )}
+
+      {over && (
+        <div className="scene" style={{zIndex:12, background:"rgba(40,25,60,.35)"}}>
+          <div className="intro-card" style={{maxWidth:"min(90vw,380px)"}}>
+            <div className="ic">🌩️</div>
+            <h2>Demasiada turbulencia</h2>
+            <p style={{color:"#6a4459", fontSize:"clamp(14px,4vw,16px)", marginBottom:18}}>Rescataste a {score} de {GOAL}. ¿Le das otra vuelta?</p>
+            <button className="btn" onClick={retry}>Reintentar ↺</button>
+          </div>
+        </div>
+      )}
+
+      {won && (
+        <div className="scene" style={{zIndex:12, background:"rgba(40,25,60,.2)"}}>
+          <p className="glass-msg" style={{maxWidth:"86vw",textAlign:"center"}}>{CONFIG.mensajeVuelo}</p>
+          <button className="btn" style={{marginTop:22}} onClick={onNext}>Seguir el viaje →</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ====================== ANIMALES (siluetas) ====================== */
+function Horse({ size=150, flip }) {
+  return (
+    <svg width={size} height={size*0.75} viewBox="0 0 240 180" style={{transform:flip?"scaleX(-1)":"none",filter:"drop-shadow(0 6px 9px rgba(40,15,35,.3))",overflow:"visible"}}>
+      <g fill="var(--horse)">
+        <path d="M44 70 C26 74 22 92 28 112 C31 126 40 134 45 131 C38 116 47 104 44 92 C41 84 52 80 54 73 Z"/>
+        <path d="M70 96 L77 96 L75 162 L70 162 Z"/><path d="M92 98 L99 98 L98 164 L93 164 Z"/>
+        <path d="M150 98 L157 98 L156 162 L151 162 Z"/><path d="M168 96 L175 96 L174 164 L169 164 Z"/>
+        <rect x="67" y="160" width="11" height="5" rx="2"/><rect x="90" y="162" width="11" height="5" rx="2"/>
+        <rect x="148" y="160" width="11" height="5" rx="2"/><rect x="166" y="162" width="11" height="5" rx="2"/>
+        <ellipse cx="120" cy="78" rx="56" ry="20"/><ellipse cx="74" cy="78" rx="26" ry="22"/><ellipse cx="166" cy="80" rx="22" ry="22"/>
+        <path d="M156 66 C156 44 168 30 184 27 L196 33 C194 50 186 58 174 76 Z"/>
+        <path d="M186 28 L180 42 L177 30 Z"/><path d="M178 34 L171 50 L169 36 Z"/><path d="M170 42 L163 58 L162 46 Z"/>
+        <path d="M180 30 C184 21 194 17 202 21 L210 28 C214 34 212 43 206 46 C211 50 212 57 206 61 C202 65 195 63 191 57 L186 51 C181 45 177 39 180 30 Z"/>
+        <path d="M193 21 L196 8 L202 20 Z"/><path d="M186 25 L189 12 L195 23 Z"/>
+      </g>
+    </svg>
+  );
+}
+function Cow({ size=140, flip }) {
+  return (
+    <svg width={size} height={size*0.75} viewBox="0 0 240 180" style={{transform:flip?"scaleX(-1)":"none",filter:"drop-shadow(0 6px 9px rgba(40,15,35,.3))",overflow:"visible"}}>
+      <g fill="var(--horse)">
+        <path d="M40 72 L46 72 L44 118 L40 118 Z"/><path d="M37 116 L49 116 L46 134 L40 134 Z"/>
+        <path d="M64 100 L74 100 L73 160 L64 160 Z"/><path d="M92 102 L102 102 L101 162 L92 162 Z"/>
+        <path d="M150 102 L160 102 L159 162 L150 162 Z"/><path d="M172 100 L182 100 L181 160 L172 160 Z"/>
+        <rect x="54" y="56" width="124" height="52" rx="26"/>
+        <ellipse cx="80" cy="108" rx="12" ry="9"/>
+        <path d="M168 74 C176 66 190 64 198 70 L200 84 C200 98 192 106 178 106 C164 106 160 92 166 80 Z"/>
+        <ellipse cx="198" cy="92" rx="20" ry="15"/>
+        <path d="M186 72 C182 62 184 56 190 56 C189 64 193 70 195 74 Z"/>
+        <path d="M210 72 C214 62 212 56 206 56 C207 64 203 70 201 74 Z"/>
+        <ellipse cx="170" cy="80" rx="7" ry="5"/><ellipse cx="216" cy="84" rx="6" ry="9"/>
+      </g>
+    </svg>
+  );
+}
+function Sheep({ size=96, flip }) {
+  return (
+    <svg width={size} height={size*0.82} viewBox="0 0 200 164" style={{transform:flip?"scaleX(-1)":"none",filter:"drop-shadow(0 6px 9px rgba(40,15,35,.3))",overflow:"visible"}}>
+      <g fill="var(--horse)">
+        <rect x="56" y="92" width="9" height="48" rx="3"/><rect x="78" y="94" width="9" height="48" rx="3"/>
+        <rect x="116" y="94" width="9" height="48" rx="3"/><rect x="136" y="92" width="9" height="48" rx="3"/>
+      </g>
+      <g fill="#f1e7d6">
+        <circle cx="70" cy="72" r="26"/><circle cx="100" cy="58" r="30"/><circle cx="132" cy="70" r="26"/>
+        <circle cx="86" cy="88" r="24"/><circle cx="118" cy="88" r="24"/><ellipse cx="100" cy="80" rx="46" ry="26"/>
+      </g>
+      <g fill="var(--horse)">
+        <ellipse cx="152" cy="76" rx="16" ry="14"/>
+        <path d="M152 88 q5 8 13 8 q-2 -9 -7 -13 Z"/>
+        <ellipse cx="142" cy="64" rx="6" ry="9"/><ellipse cx="162" cy="66" rx="5" ry="8"/>
+      </g>
+    </svg>
+  );
+}
+function Pig({ size=92, flip }) {
+  return (
+    <svg width={size} height={size*0.75} viewBox="0 0 200 150" style={{transform:flip?"scaleX(-1)":"none",filter:"drop-shadow(0 6px 9px rgba(40,15,35,.3))",overflow:"visible"}}>
+      <path d="M46 64 q-13 -2 -11 8 q2 9 11 7 q-7 -2 -5 -8 q2 -5 5 -7" fill="none" stroke="#caa1a8" strokeWidth="5" strokeLinecap="round"/>
+      <g fill="#caa1a8">
+        <rect x="58" y="92" width="12" height="42" rx="4"/><rect x="82" y="94" width="12" height="42" rx="4"/>
+        <rect x="116" y="94" width="12" height="42" rx="4"/><rect x="136" y="92" width="12" height="42" rx="4"/>
+        <ellipse cx="100" cy="74" rx="56" ry="34"/><circle cx="150" cy="80" r="26"/>
+        <path d="M136 56 L128 38 L150 50 Z"/><path d="M160 56 L156 38 L174 52 Z"/>
+      </g>
+      <ellipse cx="172" cy="84" rx="11" ry="9" fill="#b3868e"/>
+      <circle cx="169" cy="84" r="2" fill="#7a5a60"/><circle cx="176" cy="84" r="2" fill="#7a5a60"/>
+    </svg>
+  );
+}
+function Hen({ size=52, flip }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 140 140" style={{transform:flip?"scaleX(-1)":"none",filter:"drop-shadow(0 5px 7px rgba(40,15,35,.3))",overflow:"visible"}}>
+      <g stroke="#e0913a" strokeWidth="3" strokeLinecap="round">
+        <line x1="60" y1="98" x2="60" y2="120"/><line x1="78" y1="98" x2="78" y2="120"/>
+        <line x1="54" y1="120" x2="66" y2="120"/><line x1="72" y1="120" x2="84" y2="120"/>
+      </g>
+      <g fill="var(--horse)">
+        <ellipse cx="68" cy="76" rx="34" ry="28"/>
+        <path d="M34 72 q-22 -6 -28 -26 q18 6 28 18 Z"/><path d="M34 80 q-24 2 -30 -12 q20 2 30 6 Z"/>
+        <circle cx="92" cy="58" r="15"/>
+      </g>
+      <g fill="#e8534e"><circle cx="88" cy="44" r="4"/><circle cx="95" cy="42" r="4"/><circle cx="101" cy="45" r="4"/></g>
+      <ellipse cx="92" cy="72" rx="3" ry="5" fill="#e8534e"/>
+      <path d="M106 57 L119 60 L106 64 Z" fill="#f0a93a"/>
+      <circle cx="96" cy="55" r="1.7" fill="#fff"/>
+    </svg>
+  );
+}
+function Animal({ kind, size, flip }) {
+  if (kind === "horse" || kind === "foal") return <Horse size={size} flip={flip} />;
+  if (kind === "cow") return <Cow size={size} flip={flip} />;
+  if (kind === "sheep") return <Sheep size={size} flip={flip} />;
+  if (kind === "pig") return <Pig size={size} flip={flip} />;
+  if (kind === "hen") return <Hen size={size} flip={flip} />;
+  return null;
+}
+
+/* ====================== ESCENA 3: EL RANCHO ====================== */
+const RANCH_ITEMS = [
+  { id:"estrella", x:"13%", y:"24%", svg:<path d="M16 0 L20 11 L32 12 L22 19 L26 32 L16 24 L6 32 L10 19 L0 12 L12 11 Z" fill="#fff3b0"/> },
+  { id:"luna",     x:"85%", y:"15%", svg:<path d="M26 16 A14 14 0 1 1 14 2 A11 11 0 1 0 26 16 Z" fill="#fde6a8"/> },
+  { id:"mariposa", x:"24%", y:"50%", svg:<g fill="#ffb3d9"><ellipse cx="11" cy="11" rx="9" ry="11"/><ellipse cx="25" cy="11" rx="9" ry="11"/><ellipse cx="11" cy="24" rx="7" ry="8"/><ellipse cx="25" cy="24" rx="7" ry="8"/><rect x="17" y="6" width="2.4" height="24" rx="1.2" fill="#7a3f63"/></g> },
+  { id:"flor",     x:"76%", y:"48%", svg:<g><g fill="#ff9ec2"><circle cx="16" cy="6" r="6"/><circle cx="26" cy="14" r="6"/><circle cx="22" cy="26" r="6"/><circle cx="10" cy="26" r="6"/><circle cx="6" cy="14" r="6"/></g><circle cx="16" cy="16" r="5" fill="#ffe28a"/></g> },
+];
+const ANIMALS = [
+  { id:"cow",   kind:"cow",   x:"17%", bottom:"19%", size:140, flip:false, em:["💛"],        say:"muu" },
+  { id:"pig",   kind:"pig",   x:"33%", bottom:"9%",  size:96,  flip:false, em:["💗"],        say:"oink" },
+  { id:"horse1",kind:"horse", x:"45%", bottom:"20%", size:148, flip:false, em:["💛","🤍","💖"], say:null },
+  { id:"foal",  kind:"foal",  x:"53%", bottom:"17%", size:78,  flip:false, em:["💛","✨"],    say:null },
+  { id:"horse2",kind:"horse", x:"62%", bottom:"22%", size:126, flip:true,  em:["💛","✨"],    say:null },
+  { id:"sheep1",kind:"sheep", x:"74%", bottom:"11%", size:96,  flip:true,  em:["🤍"],        say:"bee" },
+  { id:"sheep2",kind:"sheep", x:"84%", bottom:"16%", size:80,  flip:true,  em:["🤍"],        say:null },
+  { id:"hen1",  kind:"hen",   x:"12%", bottom:"7%",  size:54,  flip:false, em:["🪶"],        say:"co-co" },
+  { id:"hen2",  kind:"hen",   x:"66%", bottom:"6%",  size:48,  flip:true,  em:["🪶"],        say:null },
+];
+
+function Ranch({ onNext }) {
+  const [intro, setIntro] = useState(true);
+  const [found, setFound] = useState({});
+  const [popMsg, setPopMsg] = useState(null);
+  const [pops, setPops] = useState([]);
+  const [bounce, setBounce] = useState({});
+  const count = Object.keys(found).length;
+
+  const tapItem = (it) => { setFound(f => ({ ...f, [it.id]: true })); setPopMsg({ text: CONFIG.mensajesRancho[it.id], key: Date.now() }); };
+  const tapAnimal = (a, e) => {
+    setBounce(b => ({ ...b, [a.id]: true }));
+    setTimeout(() => setBounce(b => { const n={...b}; delete n[a.id]; return n; }), 460);
+    const r = e.currentTarget.getBoundingClientRect();
+    const cx = r.left+r.width/2, cy = r.top+r.height*0.3;
+    const items = [];
+    for (let i=0;i<5;i++) items.push({ id:Date.now()+i, x:cx+(Math.random()-0.5)*40, y:cy, hx:((Math.random()-0.5)*60).toFixed(0)+"px", txt:a.em[i%a.em.length], say:false });
+    if (a.say) items.push({ id:Date.now()+91, x:cx, y:cy-12, hx:"0px", txt:a.say, say:true });
+    setPops(p => [...p, ...items]);
+    setTimeout(() => setPops(p => p.filter(x => !items.find(it => it.id === x.id))), 1700);
+  };
+
+  return (
+    <div className="scene" style={{justifyContent:"flex-start"}}>
+      <div className="sun">
+        <svg className="rays" viewBox="0 0 400 400" width="100%" height="100%">
+          {Array.from({length:28}).map((_,i) => <rect key={i} x="198" y="20" width="4" height="70" rx="2" fill="rgba(255,225,160,.5)" transform={`rotate(${(i/28)*360} 200 200)`} />)}
+        </svg>
+        <div className="core"></div>
+      </div>
+
+      <svg className="ranch-svg" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice">
+        <path d="M0 420 Q200 360 420 410 Q650 460 1000 400 L1000 600 L0 600 Z" fill="#6fa85a"/>
+        <path d="M0 470 Q260 415 520 460 Q760 500 1000 455 L1000 600 L0 600 Z" fill="#578a47"/>
+        <path d="M0 520 Q300 480 560 515 Q800 545 1000 510 L1000 600 L0 600 Z" fill="#3f6e36"/>
+        <g transform="translate(120,330)">
+          <rect x="22" y="60" width="14" height="64" rx="5" fill="#3a2a1c"/>
+          <circle cx="30" cy="42" r="40" fill="#3f6e36"/><circle cx="62" cy="56" r="30" fill="#4f7e44"/><circle cx="2" cy="58" r="28" fill="#4f7e44"/>
+        </g>
+        <g stroke="#5a3c24" strokeWidth="7" strokeLinecap="round" opacity="0.92">
+          <line x1="700" y1="430" x2="700" y2="500"/><line x1="790" y1="426" x2="790" y2="498"/><line x1="880" y1="430" x2="880" y2="500"/>
+          <line x1="690" y1="450" x2="970" y2="445"/><line x1="690" y1="478" x2="970" y2="472"/>
+        </g>
+        {[[180,540,"#ff9ec2"],[260,560,"#ffd166"],[340,545,"#fff"],[610,555,"#ff9ec2"],[470,565,"#ffd166"]].map((f,i) => (
+          <g key={i} transform={`translate(${f[0]},${f[1]})`}>
+            <line x1="0" y1="0" x2="0" y2="14" stroke="#3f6e36" strokeWidth="2.4"/><circle cx="0" cy="-2" r="5" fill={f[2]}/><circle cx="0" cy="-2" r="2" fill="#ffe28a"/>
+          </g>
+        ))}
+        {Array.from({length:60}).map((_,i) => { const x=i*17+(i%2?4:-2); const h=10+((i*53)%16); return <path key={i} d={`M${x} 600 Q${x+3} ${600-h} ${x+6} ${600-h+3}`} stroke="#2f5e2c" strokeWidth="3" fill="none" strokeLinecap="round"/>; })}
+      </svg>
+
+      {ANIMALS.map(a => (
+        <div key={a.id} className={"animal"+(bounce[a.id]?" pop":"")} style={{left:a.x, bottom:a.bottom}} onClick={(e) => tapAnimal(a, e)}>
+          <Animal kind={a.kind} size={a.size} flip={a.flip} />
+        </div>
+      ))}
+
+      {RANCH_ITEMS.map(it => (
+        <button key={it.id} className={"glow-item"+(found[it.id]?" found":"")} style={{left:it.x, top:it.y}} onClick={() => tapItem(it)} aria-label={it.id}>
+          <svg width="46" height="46" viewBox="0 0 34 34">{it.svg}</svg>
+        </button>
+      ))}
+
+      {pops.map(p => p.say
+        ? <span key={p.id} className="pop-say" style={{left:p.x, top:p.y, "--hx":p.hx}}>{p.txt}</span>
+        : <span key={p.id} className="pop-em" style={{left:p.x, top:p.y, "--hx":p.hx}}>{p.txt}</span>)}
+
+      {popMsg && <div className="msg-pop" key={popMsg.key}>{popMsg.text}</div>}
+
+      <div className="hint">👆 Toca los animales y lo que brilla… ({count}/4)</div>
+      <div className="bottom-cta"><button className="btn" onClick={onNext}>Continuar →</button></div>
+
+      {intro && (
+        <Intro icon="🌾" title="Bienvenida al rancho"
+          items={[
+            ["🐴","Toca a los animales y mira cómo reaccionan."],
+            ["✨","Encuentra las 4 cosas que brillan en el cielo."],
+            ["💌","Cada una esconde un mensaje para ti."],
+          ]}
+          cta="¡A explorar! 🌻" onStart={() => setIntro(false)} />
+      )}
+    </div>
+  );
+}
+
+/* ====================== ESCENA 4: ARQUITECTA — DISEÑA TU CASA ====================== */
+const WALL_COLORS = ["#f4d6b0","#fff1e0","#e7c0c8","#cfe0d6","#d8cfe8"];
+const ROOF_COLORS = ["#c0603f","#7a4a6a","#3f5e7a","#4f7e44","#2a2433"];
+const DOOR_COLORS = ["#7a3f2a","#3f5e7a","#a5436e"];
+
+function HousePreview({ cfg }) {
+  return (
+    <svg viewBox="0 0 400 320" style={{width:"100%", display:"block", maxHeight:"34vh"}}>
+      <line x1="0" y1="272" x2="400" y2="272" stroke="#3f6e36" strokeWidth="3" opacity="0.4"/>
+      {cfg.tree && (<g><rect x="44" y="210" width="12" height="62" rx="4" fill="#3a2a1c"/><circle cx="50" cy="200" r="34" fill="#4f7e44"/><circle cx="76" cy="214" r="24" fill="#3f6e36"/></g>)}
+      {cfg.pool && (<g><ellipse cx="338" cy="256" rx="48" ry="18" fill="#4fb6e0"/><ellipse cx="338" cy="252" rx="44" ry="14" fill="#7fd0f0"/></g>)}
+      {cfg.stable && (<g>
+        <rect x="296" y="186" width="78" height="86" rx="4" fill="#a8492f"/>
+        <path d="M292 186 L335 150 L378 186 Z" fill="#7a3320"/>
+        <rect x="322" y="214" width="26" height="58" rx="3" fill="#5a241a"/>
+        <line x1="296" y1="214" x2="374" y2="214" stroke="#5a241a" strokeWidth="3"/>
+      </g>)}
+      <rect x="130" y="150" width="140" height="122" rx="4" fill={cfg.wall} stroke="rgba(0,0,0,.18)" strokeWidth="2"/>
+      {cfg.roofStyle === "gable" && <path d="M118 152 L200 92 L282 152 Z" fill={cfg.roof} stroke="rgba(0,0,0,.18)" strokeWidth="2"/>}
+      {cfg.roofStyle === "flat" && <rect x="122" y="134" width="156" height="18" rx="3" fill={cfg.roof} stroke="rgba(0,0,0,.18)" strokeWidth="2"/>}
+      {cfg.roofStyle === "round" && <path d="M124 152 Q200 78 276 152 Z" fill={cfg.roof} stroke="rgba(0,0,0,.18)" strokeWidth="2"/>}
+      {cfg.chimney && (<g>
+        <rect x="236" y="108" width="18" height="40" rx="2" fill={cfg.roof}/>
+        <circle className="smoke" cx="245" cy="104" r="6" fill="rgba(255,255,255,.7)"/>
+        <circle className="smoke" cx="250" cy="96" r="5" fill="rgba(255,255,255,.5)" style={{animationDelay:"1s"}}/>
+      </g>)}
+      {[152,224].map((wx,i) => (
+        <g key={i}>
+          <rect x={wx} y="176" width="28" height="28" rx="2" fill="#bfe3ff" stroke="#5a3c24" strokeWidth="2"/>
+          <line x1={wx+14} y1="176" x2={wx+14} y2="204" stroke="#5a3c24" strokeWidth="2"/>
+          <line x1={wx} y1="190" x2={wx+28} y2="190" stroke="#5a3c24" strokeWidth="2"/>
+        </g>
+      ))}
+      {cfg.balcony && (<g><rect x="178" y="206" width="44" height="6" fill="#7a5a3a"/>{[182,192,202,212].map((bx,i)=><line key={i} x1={bx} y1="206" x2={bx} y2="220" stroke="#7a5a3a" strokeWidth="2.4"/>)}</g>)}
+      <rect x="184" y="216" width="32" height="56" rx="3" fill={cfg.door} stroke="rgba(0,0,0,.2)" strokeWidth="1.6"/>
+      <circle cx="210" cy="246" r="2.6" fill="#ffe28a"/>
+      {cfg.porch && (<g>
+        <path d="M150 220 L250 220 L262 240 L138 240 Z" fill={cfg.roof} opacity="0.92"/>
+        <rect x="146" y="240" width="6" height="32" fill="#e7d3b0"/><rect x="248" y="240" width="6" height="32" fill="#e7d3b0"/>
+      </g>)}
+      {cfg.garden && (<g><ellipse cx="150" cy="270" rx="20" ry="9" fill="#3f6e36"/><ellipse cx="254" cy="270" rx="20" ry="9" fill="#3f6e36"/></g>)}
+      {cfg.flores && [120,170,236,288].map((fx,i)=>(<g key={i} transform={`translate(${fx},268)`}><line x1="0" y1="0" x2="0" y2="8" stroke="#3f6e36" strokeWidth="2"/><circle cx="0" cy="-2" r="4" fill={["#ff9ec2","#ffd166","#fff","#c9a7eb"][i%4]}/></g>))}
+    </svg>
+  );
+}
+
+function House({ onNext }) {
+  const [intro, setIntro] = useState(true);
+  const [cfg, setCfg] = useState({
+    wall: WALL_COLORS[0], roof: ROOF_COLORS[0], roofStyle: "gable", door: DOOR_COLORS[0],
+    chimney: true, porch: false, garden: true, stable: true, pool: false, tree: true, balcony: false, flores: true,
+  });
+  const set = (k, v) => setCfg(c => ({ ...c, [k]: v }));
+  const extras = [["chimney","Chimenea"],["porche","Porche"],["garden","Jardín"],["stable","Caballeriza"],["pool","Alberca"],["tree","Árbol"],["balcony","Balcón"],["flores","Flores"]];
+  const roofs = [["gable","A dos aguas"],["flat","Plano"],["round","Redondo"]];
+  const isOn = (k) => k === "porche" ? cfg.porch : cfg[k];
+  const toggle = (k) => k === "porche" ? setCfg(c => ({ ...c, porch: !c.porch })) : setCfg(c => ({ ...c, [k]: !c[k] }));
+
+  return (
+    <div className="scene" style={{justifyContent:"flex-start", paddingTop:"calc(env(safe-area-inset-top) + 50px)", paddingBottom:"calc(env(safe-area-inset-bottom) + 12px)"}}>
+      <p className="title" style={{color:"#fff", fontSize:"clamp(19px,5.4vw,26px)", textShadow:"0 2px 12px rgba(50,30,70,.5)"}}>{CONFIG.tituloCasa}</p>
+      <p className="hand" style={{color:"#fff", fontSize:"clamp(17px,4.6vw,21px)", marginBottom:8, opacity:.95}}>{CONFIG.subCasa}</p>
+
+      <div className="house-stage"><HousePreview cfg={cfg} /></div>
+
+      <div className="dz-panel" style={{flex:"1 1 auto", minHeight:0}}>
+        <div>
+          <div className="dz-cap">Color de muros</div>
+          <div className="dz-row">{WALL_COLORS.map(c => <button key={c} className={"swatch"+(cfg.wall===c?" active":"")} style={{background:c}} onClick={() => set("wall", c)}></button>)}</div>
+        </div>
+        <div>
+          <div className="dz-cap">Color de techo</div>
+          <div className="dz-row">{ROOF_COLORS.map(c => <button key={c} className={"swatch"+(cfg.roof===c?" active":"")} style={{background:c}} onClick={() => set("roof", c)}></button>)}</div>
+        </div>
+        <div>
+          <div className="dz-cap">Estilo de techo</div>
+          <div className="dz-row">{roofs.map(([v,l]) => <button key={v} className={"chip"+(cfg.roofStyle===v?" active":"")} onClick={() => set("roofStyle", v)}>{l}</button>)}</div>
+        </div>
+        <div>
+          <div className="dz-cap">Color de puerta</div>
+          <div className="dz-row">{DOOR_COLORS.map(c => <button key={c} className={"swatch"+(cfg.door===c?" active":"")} style={{background:c}} onClick={() => set("door", c)}></button>)}</div>
+        </div>
+        <div>
+          <div className="dz-cap">Extras</div>
+          <div className="dz-row">{extras.map(([k,l]) => <button key={k} className={"chip"+(isOn(k)?" active":"")} onClick={() => toggle(k)}>{l}</button>)}</div>
+        </div>
+      </div>
+
+      <button className="btn" style={{flexShrink:0, marginTop:10}} onClick={onNext}>Es perfecta 💛</button>
+
+      {intro && (
+        <Intro icon="📐" title="Diseña tu casa"
+          items={[
+            ["🎨","Elige el color de muros, techo y puerta."],
+            ["🏠","Cambia el estilo del techo a tu gusto."],
+            ["➕","Agrega extras: caballeriza, alberca, jardín y más."],
+          ]}
+          cta="¡A construir! 🔨" onStart={() => setIntro(false)} />
+      )}
+    </div>
+  );
+}
+
+/* ====================== ESCENA 5: LA POSTAL FINAL ====================== */
+function Postcard({ onRepeat }) {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    const cv = canvasRef.current, ctx = cv.getContext("2d");
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    function size() { cv.width=innerWidth*dpr; cv.height=innerHeight*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+    size(); addEventListener("resize", size);
+    const colors = ["#ff9ec2","#ffd166","#c9a7eb","#ff9a76","#fff4e6","#9be3a2"];
+    const bits = Array.from({length:130}, () => ({ x:Math.random()*innerWidth, y:-Math.random()*innerHeight, vy:Math.random()*2+1.2, vx:(Math.random()-0.5)*1.2, s:Math.random()*7+4, rot:Math.random()*6, vr:(Math.random()-0.5)*0.2, c:colors[(Math.random()*colors.length)|0] }));
+    let raf;
+    function loop() {
+      ctx.clearRect(0,0,innerWidth,innerHeight);
+      for (const b of bits) { b.y+=b.vy; b.x+=b.vx; b.rot+=b.vr; if (b.y>innerHeight+20){ b.y=-20; b.x=Math.random()*innerWidth; }
+        ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(b.rot); ctx.fillStyle=b.c; ctx.fillRect(-b.s/2,-b.s/2,b.s,b.s*0.6); ctx.restore(); }
+      raf = requestAnimationFrame(loop);
+    }
+    loop();
+    return () => { cancelAnimationFrame(raf); removeEventListener("resize", size); };
+  }, []);
+  return (
+    <div className="scene">
+      <canvas id="confetti-canvas" ref={canvasRef}></canvas>
+      <div className="postcard" style={{transform:"translate(calc(var(--mx)*5px), calc(var(--my)*5px))"}}>
+        <div className="stamp">✈</div>
+        <div style={{fontSize:11, letterSpacing:2, color:"#c08458", fontWeight:600, textTransform:"uppercase", marginBottom:4}}>Con todo el cariño · {CONFIG.vuelo}</div>
+        <div className="pc-name">{CONFIG.nombre}</div>
+        <p className="pc-msg">{CONFIG.mensajeFinal}</p>
+        <div className="pc-sign">{CONFIG.firma}</div>
+      </div>
+      <button className="btn" style={{marginTop:26}} onClick={onRepeat}>Repetir el viaje ↺</button>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
